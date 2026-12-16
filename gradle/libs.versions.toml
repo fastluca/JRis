@@ -13,7 +13,7 @@ java = "21"
 junitJupiter = "6.1.3"
 
 kotest = "6.2.7"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 
 # See https://github.com/detekt/detekt/issues/6198
 detektKotlinVersion = "1.9.22"
