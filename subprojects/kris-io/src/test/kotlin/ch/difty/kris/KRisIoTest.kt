@@ -2,6 +2,7 @@ package ch.difty.kris
 
 import ch.difty.kris.domain.RisRecord
 import ch.difty.kris.domain.RisType
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -40,36 +41,62 @@ internal class KRisIoTest {
 
     @Test
     internal fun givenReaderFailingAfterFirstRecord_whenStreamingWithProblems_firstRecordIsAvailable() {
-        KRisIO.processToStreamWithProblems(FailingAfterFirstRecordReader()).use { stream ->
+        KRisIO.processToLazyStreamWithProblems(FailingAfterFirstRecordReader()).use { stream ->
             stream.findFirst().get().record.type shouldBe RisType.JOUR
         }
     }
 
     @Test
-    internal fun whenClosingStreamWithProblems_readerIsClosed() {
-        val reader = mockk<Reader>(relaxed = true)
-
-        KRisIO.processToStreamWithProblems(reader).close()
-
-        verify { reader.close() }
+    internal fun givenReaderFailingAfterFirstRecord_whenLazyStreaming_firstRecordIsAvailable() {
+        KRisIO.processToLazyStream(FailingAfterFirstRecordReader()).use { stream ->
+            stream.findFirst().get().type shouldBe RisType.JOUR
+        }
     }
 
     @Test
-    internal fun whenProcessingWithProblems_readerIsClosed() {
+    internal fun givenInvalidTagInSecondRecord_whenLazyStreaming_throwsWhileConsuming() {
+        val stream = KRisIO.processToLazyStream(StringReader("TY  - JOUR\nER  - \nXX  - bad\nER  - \n"))
+
+        stream.iterator().let { records ->
+            records.next().type shouldBe RisType.JOUR
+            shouldThrow<KRisException> { records.next() }
+        }
+    }
+
+    @Test
+    internal fun whenClosingLazyStream_callersReaderIsNotClosed() {
+        val reader = CloseTrackingReader("TY  - JOUR\nER  - \n")
+
+        KRisIO.processToLazyStream(reader).close()
+
+        reader.closed shouldBe false
+    }
+
+    @Test
+    internal fun whenClosingStreamWithProblems_callersReaderIsNotClosed() {
+        val reader = CloseTrackingReader("TY  - JOUR\nER  - \n")
+
+        KRisIO.processToLazyStreamWithProblems(reader).close()
+
+        reader.closed shouldBe false
+    }
+
+    @Test
+    internal fun whenProcessingWithProblems_callersReaderIsNotClosed() {
         val reader = CloseTrackingReader("TY  - JOUR\nER  - \n")
 
         KRisIO.processWithProblems(reader)
 
-        reader.closed shouldBe true
+        reader.closed shouldBe false
     }
 
     @Test
-    internal fun whenProcessingWithProblemsFromInputStream_inputStreamIsClosed() {
+    internal fun whenProcessingWithProblemsFromInputStream_callersInputStreamIsNotClosed() {
         val inputStream = CloseTrackingInputStream("TY  - JOUR\nER  - \n".toByteArray())
 
         KRisIO.processWithProblems(inputStream)
 
-        inputStream.closed shouldBe true
+        inputStream.closed shouldBe false
     }
 
     private class CloseTrackingReader(content: String) : StringReader(content) {

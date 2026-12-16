@@ -66,11 +66,18 @@ public final class ch/difty/kris/ImportExtensionsKt {
 	public static synthetic fun processToStream$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
 }
 
+public final class ch/difty/kris/ImportLazyStreamExtensionsKt {
+	public static final fun processToLazyStream (Ljava/io/File;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStream (Ljava/io/InputStream;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStream (Ljava/io/Reader;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStream (Ljava/lang/String;)Ljava/util/stream/Stream;
+}
+
 public final class ch/difty/kris/ImportWithProblemsExtensionsKt {
-	public static final fun processToStreamWithProblems (Ljava/io/File;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/io/InputStream;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/io/Reader;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/lang/String;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/io/File;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/io/InputStream;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/io/Reader;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/lang/String;)Ljava/util/stream/Stream;
 	public static final fun processWithProblems (Ljava/io/File;)Ljava/util/List;
 	public static final fun processWithProblems (Ljava/io/File;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
 	public static final fun processWithProblems (Ljava/io/InputStream;)Ljava/util/List;
@@ -115,6 +122,14 @@ public final class ch/difty/kris/KRisIO {
 	public static synthetic fun process$default (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
 	public static synthetic fun process$default (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
 	public static synthetic fun process$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun processToLazyStream (Ljava/io/File;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStream (Ljava/io/InputStream;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStream (Ljava/io/Reader;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStream (Ljava/lang/String;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/io/File;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/io/InputStream;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/io/Reader;)Ljava/util/stream/Stream;
+	public static final fun processToLazyStreamWithProblems (Ljava/lang/String;)Ljava/util/stream/Stream;
 	public static final fun processToStream (Ljava/io/File;)Ljava/util/stream/Stream;
 	public static final fun processToStream (Ljava/io/File;Lch/difty/kris/DispatcherProvider;)Ljava/util/stream/Stream;
 	public static final fun processToStream (Ljava/io/InputStream;)Ljava/util/stream/Stream;
@@ -127,10 +142,6 @@ public final class ch/difty/kris/KRisIO {
 	public static synthetic fun processToStream$default (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
 	public static synthetic fun processToStream$default (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
 	public static synthetic fun processToStream$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/io/File;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/io/InputStream;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/io/Reader;)Ljava/util/stream/Stream;
-	public static final fun processToStreamWithProblems (Ljava/lang/String;)Ljava/util/stream/Stream;
 	public static final fun processWithProblems (Ljava/io/File;)Ljava/util/List;
 	public static final fun processWithProblems (Ljava/io/File;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
 	public static final fun processWithProblems (Ljava/io/InputStream;)Ljava/util/List;

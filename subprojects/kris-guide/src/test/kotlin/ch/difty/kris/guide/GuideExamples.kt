@@ -2,25 +2,27 @@
 
 package ch.difty.kris.guide
 
+import ch.difty.kris.KRisException
+import ch.difty.kris.RisImportProblem
 import ch.difty.kris.RisImportResult
 import ch.difty.kris.accept
 import ch.difty.kris.domain.RisRecord
+import ch.difty.kris.domain.RisTag
 import ch.difty.kris.domain.RisType
 import ch.difty.kris.process
+import ch.difty.kris.processToLazyStream
+import ch.difty.kris.processToLazyStreamWithProblems
 import ch.difty.kris.processWithProblems
 import ch.difty.kris.risTagNames
 import ch.difty.kris.toRisImportResults
 import ch.difty.kris.toRisLines
 import ch.difty.kris.toRisRecords
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
-import java.io.BufferedReader
 import java.io.File
-import java.io.FileInputStream
+import java.util.stream.Stream
 
 //region records-file
 
@@ -120,6 +122,15 @@ fun flowToRisLines() {
     // end::flowToRisLines[]
 }
 
+@Suppress("UNUSED_VARIABLE")
+fun sequenceToRisLines() {
+    // tag::sequenceToRisLines[]
+    val records: Sequence<RisRecord> = sequenceOf(record1, record2)
+
+    val risLines: Sequence<String> = records.toRisLines() // lazy, in the calling thread
+    // end::sequenceToRisLines[]
+}
+
 fun pathAcceptFlow() {
     // tag::pathAcceptFlow[]
     val risLines: Flow<String> = flowOf(record1, record2).toRisLines()
@@ -136,77 +147,30 @@ fun pathAcceptFlow() {
 //region file-records
 
 @Suppress("UNUSED_VARIABLE")
-fun processReader() {
-    // tag::processReader[]
-    val bufferedReader: BufferedReader = File("import.ris").bufferedReader()
-
-    val records: List<RisRecord> = bufferedReader.process()
-    // end::processReader[]
-}
-//endregion
-
-@Suppress("UNUSED_VARIABLE")
-fun processFile() {
-    // tag::processFile[]
-    val file: File = File("import.ris")
-
-    val records: List<RisRecord> = file.process()
-    // end::processFile[]
-}
-//endregion
-
-@Suppress("UNUSED_VARIABLE")
-fun processInputStream() {
-    // tag::processInputStream[]
-    val inputStream: FileInputStream = File("import.ris").inputStream()
-
-    val records: List<RisRecord> = inputStream.process()
-    // end::processInputStream[]
-}
-//endregion
-
-@Suppress("UNUSED_VARIABLE")
-fun processPath() {
-    // tag::processPath[]
-    val records: List<RisRecord> = "import.ris".process()
-    // end::processPath[]
+fun process() {
+    // tag::process[]
+    val fromFile: List<RisRecord> = File("import.ris").process()
+    val fromPath: List<RisRecord> = "import.ris".process()
+    // reader and input stream belong to the caller, KRis does not close them
+    val fromReader: List<RisRecord> = File("import.ris").bufferedReader().use { it.process() }
+    val fromInputStream: List<RisRecord> = File("import.ris").inputStream().use { it.process() }
+    // end::process[]
 }
 
-@Suppress("UNUSED_VARIABLE", "UNREACHABLE_CODE")
-fun passRisLinesAsList() {
-    // tag::passRisLinesAsList[]
-    val lines: List<String> = TODO()
-
-    val records: List<RisRecord> = lines.toRisRecords()
-    // end::passRisLinesAsList[]
-}
-
-@OptIn(DelicateCoroutinesApi::class)
-@Suppress("UNUSED_VARIABLE", "UNREACHABLE_CODE")
-fun passRisLinesAsSequence() {
-    // tag::passRisLinesAsSequence[]
-    val lineSequence: Sequence<String> = TODO()
-
-    val records: Sequence<RisRecord> = lineSequence.toRisRecords(GlobalScope)
-    // end::passRisLinesAsSequence[]
-}
-
-@Suppress("UNUSED_VARIABLE", "UNREACHABLE_CODE")
-fun passRisLinesAsFlow() {
-    // tag::passRisLinesAsFlow[]
-    val lineFlow: Flow<String> = TODO()
-
-    val recordFlow: Flow<RisRecord> = lineFlow.toRisRecords()
-
-    runBlocking {
-        val records: List<RisRecord> = recordFlow.toList()
+fun processCatchingKRisException() {
+    // tag::processCatchingKRisException[]
+    try {
+        File("import.ris").process()
+    } catch (e: KRisException) {
+        val problem: RisImportProblem? = e.problem
+        println("${problem?.kind} in line ${problem?.lineNumber}: ${problem?.rawValue}")
     }
-    // end::passRisLinesAsFlow[]
+    // end::processCatchingKRisException[]
 }
 
 fun processWithProblems() {
     // tag::processWithProblems[]
-    val results = File("import.ris").processWithProblems()
+    val results: List<RisImportResult> = File("import.ris").processWithProblems()
 
     results.forEach { (record, problems, firstLineNumber, lastLineNumber) ->
         println("${record.title} (lines $firstLineNumber-$lastLineNumber)")
@@ -217,12 +181,53 @@ fun processWithProblems() {
     // end::processWithProblems[]
 }
 
+fun processToLazyStream() {
+    // tag::processToLazyStream[]
+    File("import.ris").processToLazyStream().use { records: Stream<RisRecord> ->
+        records.forEach { record -> println(record.title) }
+    }
+    // end::processToLazyStream[]
+}
+
+fun processToLazyStreamWithProblems() {
+    // tag::processToLazyStreamWithProblems[]
+    File("import.ris").processToLazyStreamWithProblems().use { results: Stream<RisImportResult> ->
+        results.filter { it.problems.isNotEmpty() }.forEach { println(it.problems) }
+    }
+    // end::processToLazyStreamWithProblems[]
+}
+
 @Suppress("UNUSED_VARIABLE", "UNREACHABLE_CODE")
-fun passRisLinesWithProblemsAsList() {
-    // tag::passRisLinesWithProblemsAsList[]
+fun processLinesInMemory() {
+    // tag::processLinesInMemory[]
     val lines: List<String> = TODO()
+    val lineSequence: Sequence<String> = TODO()
+    val lineFlow: Flow<String> = TODO()
+
+    val records: List<RisRecord> = lines.toRisRecords()
+    val recordSequence: Sequence<RisRecord> = lineSequence.toRisRecords() // lazy, in the calling thread
+    val recordFlow: Flow<RisRecord> = lineFlow.toRisRecords() // non-blocking
+    // end::processLinesInMemory[]
+}
+
+@Suppress("UNUSED_VARIABLE", "UNREACHABLE_CODE")
+fun processLinesInMemoryWithProblems() {
+    // tag::processLinesInMemoryWithProblems[]
+    val lines: List<String> = TODO()
+    val lineSequence: Sequence<String> = TODO()
+    val lineFlow: Flow<String> = TODO()
 
     val results: List<RisImportResult> = lines.toRisImportResults()
-    // end::passRisLinesWithProblemsAsList[]
+    val resultSequence: Sequence<RisImportResult> = lineSequence.toRisImportResults()
+    val resultFlow: Flow<RisImportResult> = lineFlow.toRisImportResults()
+    // end::processLinesInMemoryWithProblems[]
+}
+
+fun tagValues() {
+    // tag::tagValues[]
+    val record: RisRecord = File("import.ris").process().first()
+
+    record.tagValues().forEach { (tag: RisTag, value: Any) -> println("$tag: $value") }
+    // end::tagValues[]
 }
 //endregion

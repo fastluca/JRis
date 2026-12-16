@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import ch.difty.kris.KRis;
+import ch.difty.kris.KRisException;
 import ch.difty.kris.KRisIO;
 import ch.difty.kris.RisImportProblem;
 import ch.difty.kris.RisImportResult;
@@ -129,86 +130,29 @@ public class GuideExamples {
     //endregion
 
     //region import
-    void processReader() throws IOException {
-        // tag::processReader[]
+    void process() throws IOException {
+        // tag::process[]
+        final List<RisRecord> fromFile = KRisIO.process(new File("import.ris"));
+        final List<RisRecord> fromPath = KRisIO.process("import.ris");
+        // reader and input stream belong to the caller, KRis does not close them
         try (final BufferedReader reader = new BufferedReader(new FileReader("import.ris"))) {
-            final List<RisRecord> records = KRisIO.process(reader);
+            final List<RisRecord> fromReader = KRisIO.process(reader);
         }
-        // end::processReader[]
-    }
-
-    void processFile() throws IOException {
-        // tag::processFile[]
-        final File file = new File("import.ris");
-        final List<RisRecord> records = KRisIO.process(file);
-        // end::processFile[]
-        System.out.println(records);
-    }
-
-    void processInputStream() throws IOException {
-        // tag::processInputStream[]
-        try (InputStream s = new BufferedInputStream(new FileInputStream("import.ris"))) {
-            final List<RisRecord> records = KRisIO.process(s);
+        try (final InputStream s = new BufferedInputStream(new FileInputStream("import.ris"))) {
+            final List<RisRecord> fromInputStream = KRisIO.process(s);
         }
-        // end::processInputStream[]
+        // end::process[]
     }
 
-    void processPath() throws IOException {
-        // tag::processPath[]
-        final List<RisRecord> records = KRisIO.process("import.ris");
-        // end::processPath[]
-        System.out.println(records);
-    }
-
-    void processReaderAsStream() throws IOException {
-        // tag::processReaderAsStream[]
-        try (final BufferedReader reader = new BufferedReader(new FileReader("import.ris"))) {
-            final Stream<RisRecord> records = KRisIO.processToStream(reader);
+    void processCatchingKRisException() throws IOException {
+        // tag::processCatchingKRisException[]
+        try {
+            KRisIO.process("import.ris");
+        } catch (KRisException e) {
+            final RisImportProblem problem = e.getProblem();
+            System.out.println(problem.getKind() + " in line " + problem.getLineNumber() + ": " + problem.getRawValue());
         }
-        // end::processReaderAsStream[]
-    }
-
-    void processFileAsStream() throws IOException {
-        // tag::processFileAsStream[]
-        final File file = new File("import.ris");
-        final Stream<RisRecord> records = KRisIO.processToStream(file);
-        // end::processFileAsStream[]
-        System.out.println(records);
-    }
-
-    void processInputStreamAsStream() throws IOException {
-        // tag::processInputStreamAsStream[]
-        try (InputStream s = new BufferedInputStream(new FileInputStream("import.ris"))) {
-            final Stream<RisRecord> records = KRisIO.processToStream(s);
-        }
-        // end::processInputStreamAsStream[]
-    }
-
-    void processPathAsStream() throws IOException {
-        // tag::processPathAsStream[]
-        final Stream<RisRecord> records = KRisIO.processToStream("import.ris");
-        // end::processPathAsStream[]
-        System.out.println(records);
-    }
-
-    void passRisLinesAsList() {
-        // tag::passRisLinesAsList[]
-        final List<String> lines = List.of(); // TODO
-        List<RisRecord> records = KRis.processList(lines);
-        // end::passRisLinesAsList[]
-        System.out.println(records);
-    }
-
-    void processObservables() {
-        // tag::processObservables[]
-        final List<RisRecord> risRecords = new ArrayList<>();
-        final List<String> lines = new ArrayList<>();
-        final Observable<String> observable = Observable.fromIterable(lines);
-
-        KRis
-            .processObservables(observable)
-            .blockingSubscribe(risRecords::add);
-        // end::processObservables[]
+        // end::processCatchingKRisException[]
     }
 
     void processWithProblems() throws IOException {
@@ -226,22 +170,64 @@ public class GuideExamples {
         // end::processWithProblems[]
     }
 
-    void processToStreamWithProblems() throws IOException {
-        // tag::processToStreamWithProblems[]
-        try (Stream<RisImportResult> results = KRisIO.processToStreamWithProblems("import.ris")) {
+    void processToLazyStream() throws IOException {
+        // tag::processToLazyStream[]
+        try (final Stream<RisRecord> records = KRisIO.processToLazyStream("import.ris")) {
+            records.forEach(record -> System.out.println(record.getTitle()));
+        }
+        // end::processToLazyStream[]
+    }
+
+    void processToLazyStreamWithProblems() throws IOException {
+        // tag::processToLazyStreamWithProblems[]
+        try (final Stream<RisImportResult> results = KRisIO.processToLazyStreamWithProblems("import.ris")) {
             results
                 .filter(result -> !result.getProblems().isEmpty())
                 .forEach(result -> System.out.println(result.getProblems()));
         }
-        // end::processToStreamWithProblems[]
+        // end::processToLazyStreamWithProblems[]
     }
 
-    void passRisLinesWithProblemsAsList() {
-        // tag::passRisLinesWithProblemsAsList[]
+    void processList() {
+        // tag::processList[]
+        final List<String> lines = List.of(); // TODO
+        final List<RisRecord> records = KRis.processList(lines);
+        // end::processList[]
+        System.out.println(records);
+    }
+
+    void processListWithProblems() {
+        // tag::processListWithProblems[]
         final List<String> lines = List.of(); // TODO
         final List<RisImportResult> results = KRis.processListWithProblems(lines);
-        // end::passRisLinesWithProblemsAsList[]
+        // end::processListWithProblems[]
         System.out.println(results);
+    }
+
+    void processObservables() {
+        // tag::processObservables[]
+        final Observable<String> lines = Observable.fromIterable(List.of()); // TODO
+        final List<RisRecord> records = new ArrayList<>();
+
+        KRis.processObservables(lines).blockingSubscribe(records::add);
+        // end::processObservables[]
+    }
+
+    void processObservablesWithProblems() {
+        // tag::processObservablesWithProblems[]
+        final Observable<String> lines = Observable.fromIterable(List.of()); // TODO
+        final List<RisImportResult> results = new ArrayList<>();
+
+        KRis.processObservablesWithProblems(lines).blockingSubscribe(results::add);
+        // end::processObservablesWithProblems[]
+    }
+
+    void tagValues() throws IOException {
+        // tag::tagValues[]
+        final RisRecord record = KRisIO.process("import.ris").get(0);
+
+        record.tagValues().forEach((tag, value) -> System.out.println(tag + ": " + value));
+        // end::tagValues[]
     }
 
     //endregion

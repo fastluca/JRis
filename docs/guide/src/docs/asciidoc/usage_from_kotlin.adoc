@@ -1,7 +1,8 @@
 [[_kotlin_usage]]
 = Using `KRis` from Kotlin
 
-Using KRis from kotlin allows us to profit from syntactic sugar provided by kotlin like data classes with default arguments for creating RisRecords or extension functions with receivers for calling the actual export/import methods.
+Using KRis from Kotlin allows us to profit from syntactic sugar like data classes with default arguments
+for creating `RisRecord`s, or extension functions for calling the actual export/import methods.
 
 [[_kotlin_usage_export]]
 == Export: RIS records -> text file
@@ -38,7 +39,8 @@ include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/gui
 
 [NOTE]
 ====
-All the subsequent method calls optionally accept a list of RIS tag names, specifying the tag sort order.
+All the subsequent method calls (except the lazy sequence conversion) optionally accept a list of RIS tag names,
+specifying the tag sort order.
 We will not explicitly mention this option in the subsequent examples.
 ====
 
@@ -102,6 +104,17 @@ include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/gui
 include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=pathAcceptFlow]
 ----
 
+[[_kotlin_usage_export_lazy]]
+=== Sequence: Lazy conversion
+
+A sequence of records is converted lazily in the calling thread:
+
+.Converting a sequence of `RisRecords` lazily into a sequence of Strings [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=sequenceToRisLines]
+----
+
 [[_kotlin_usage_import]]
 == Import: Text file -> RIS records
 
@@ -125,83 +138,32 @@ L2  - https://www.ncbi.nlm.nih.gov/pubmed/29574476
 ER  -
 ----
 
-[[_kotlin_usage_import_file]]
-=== Reading from File
+[[_kotlin_usage_import_variants]]
+=== Strict import or reporting problems
 
-If we have a reader, file, input stream or simply the path of the file, we can use the method `process` on the receiver.
-We will receive a list of [RisRecord] instances.
+Every import method comes in two variants:
 
-.Reading RIS records from BufferedReader [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processReader]
-----
+* The *strict* variants return `RisRecord` instances. They throw a `KRisException` on the first error,
+  e.g. an unknown tag or an unknown reference type in `TY`.
+* The *reporting* variants (`...WithProblems`, `toRisImportResults`) return one `RisImportResult` per record
+  and do not throw on such errors. A result provides the `record`, the `problems` encountered
+  and the range of lines of the record in the input (`firstLineNumber`, `lastLineNumber`).
 
-.Reading RIS records from File [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processFile]
-----
+[cols="2,3,3",options="header"]
+|===
+|Source |Strict |Reporting problems
+|File, path, reader, input stream |`process()` |`processWithProblems()`
+|File, path, reader, input stream (lazy) |`processToLazyStream()` |`processToLazyStreamWithProblems()`
+|`List<String>`, `Sequence<String>`, `Flow<String>` |`toRisRecords()` |`toRisImportResults()`
+|===
 
-.Reading RIS records from InputStream [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processInputStream]
-----
-
-.Reading RIS records from Path [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processPath]
-----
-
-[[_kotlin_usage_import_memory]]
-=== RIS file lines in memory
-
-[[_kotlin_usage_import_memory_blocking]]
-==== Lists/Sequences: blocking conversion
-
-In case we have the file content already in memory, we can pass it as a list or sequence.
-
-.Processing RIS records as list of strings [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=passRisLinesAsList]
-----
-
-.Processing RIS records as sequence of strings [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=passRisLinesAsSequence]
-----
-
-[[_kotlin_usage_import_memory_nonblocking]]
-==== Flow: non-blocking conversion
-
-.Processing RIS records as flow of strings [kotlin]
-[subs=attributes+,source,kotlin]
-----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=passRisLinesAsFlow]
-----
-
-[[_kotlin_usage_import_problems]]
-=== Graceful import: reporting problems instead of throwing
-
-By default, the import throws a `KRisException` on the first error, e.g. an unknown tag or an unknown reference type
-in `TY`. The message names the problem, the line number and the raw value (abbreviated to 100 characters),
-the exception's `problem` provides the details as `RisImportProblem`.
-
-If you prefer to continue importing, use the `...WithProblems` variants
-(`processWithProblems`, `processToStreamWithProblems`, `toRisImportResults`).
-They return a `RisImportResult` per record, providing the `record`, the list of `problems` encountered and the range of lines of the record
-(`firstLineNumber`, `lastLineNumber`).
-Each `RisImportProblem` provides its `kind`, the derived `severity`, the `lineNumber`,
-the `tag`, the untyped `rawValue` and an English `message`.
-The kind is suitable e.g. as key for translated messages.
+Each `RisImportProblem` provides its `kind`, the `severity` derived from it, the `lineNumber`, the `tag`,
+the untyped `rawValue` and an English `message`. The kind is suitable e.g. as key for translated messages.
+Errors make the strict variants throw, warnings don't:
 
 [cols="2,1,4",options="header"]
 |===
-|Kind |Severity |Behavior
+|Kind |Severity |Effect
 |`UNKNOWN_TAG` |`ERROR` |The line is skipped.
 |`INVALID_VALUE` |`ERROR` |The field remains unset (e.g. an unknown reference type in `TY`).
 |`ORPHAN_LINE` |`ERROR` |The line is skipped (a non-tag line before the first tag of a record, e.g. a header).
@@ -209,26 +171,94 @@ The kind is suitable e.g. as key for translated messages.
 |`UNTERMINATED_RECORD` |`WARNING` |The record lacks `ER` (before the next `TY` or the end of the input). It is delivered anyway.
 |===
 
-Errors make the default import throw, warnings don't.
+The `KRisException` thrown by the strict variants names the problem, the line number and the raw value
+(abbreviated to 100 characters). Its `problem` provides the details:
 
-* The `processToStreamWithProblems` variants are lazy: lines are read only as far as needed for the next result.
-  Closing the stream closes the underlying reader, so use the stream within `use { }`.
-* A line starting with a two character tag followed by `  -` (e.g. `TI  - `) is a tag line.
-  Any other non-blank line continues the value of the preceding tag and is appended with a new line.
-  For list tags (e.g. `AU`, `KW`) it is appended to the last element, e.g. `"Smith,\nJ."`.
-  Values containing new lines are thus exported and re-imported unchanged (empty lines within a value are not preserved).
-* A record ends with `ER  -`. If `ER` is missing, the next `TY` line or the end of the input ends the record
-  (reported as `UNTERMINATED_RECORD`). Blank lines between records and a UTF-8 byte order mark at the start are ignored.
-* `RisRecord.tagValues()` returns the values of all tags that are set, in the order of `RisTag`, as read-only map.
+.Handling the exception of the strict import [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processCatchingKRisException]
+----
 
-.Reading RIS records from File, reporting problems [kotlin]
+KRis closes what it opens itself (file, path). A reader or input stream you pass in belongs to you, KRis does not close it.
+
+[[_kotlin_usage_import_file]]
+=== Reading from a file
+
+The extension functions work on a `File`, a path (`String`), a `Reader` or an `InputStream` and return a list:
+
+.Reading RIS records [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=process]
+----
+
+.Reading RIS records, reporting problems [kotlin]
 [subs=attributes+,source,kotlin]
 ----
 include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processWithProblems]
 ----
 
-.Processing RIS records as list of strings, reporting problems [kotlin]
+[[_kotlin_usage_import_lazy]]
+=== Reading large files lazily
+
+The lazy variants return a `java.util.stream.Stream` that reads the lines only as far as needed for the next record.
+Errors are thrown while consuming the stream, IO errors as `UncheckedIOException`.
+Use the stream within `use { }`: closing it closes the file if KRis opened it.
+
+.Reading RIS records lazily [kotlin]
 [subs=attributes+,source,kotlin]
 ----
-include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=passRisLinesWithProblemsAsList]
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processToLazyStream]
 ----
+
+.Reading RIS records lazily, reporting problems [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processToLazyStreamWithProblems]
+----
+
+[[_kotlin_usage_import_memory]]
+=== RIS file lines in memory
+
+If the lines are already in memory, convert them as list (blocking), sequence (lazy, in the calling thread)
+or flow (non-blocking):
+
+.Processing RIS lines in memory [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processLinesInMemory]
+----
+
+.Processing RIS lines in memory, reporting problems [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processLinesInMemoryWithProblems]
+----
+
+[[_kotlin_usage_import_format]]
+=== How lines are read
+
+Both variants read the lines the same way:
+
+* A line starting with a two character tag followed by `  -` (e.g. `TI  - `) is a tag line.
+* Any other non-blank line continues the value of the preceding tag and is appended with a new line.
+  For list tags (e.g. `AU`, `KW`) it is appended to the last element, e.g. `"Smith,\nJ."`.
+  Values containing new lines are thus exported and re-imported unchanged (empty lines within a value are not preserved).
+* A record ends with `ER  -`. If `ER` is missing, the next `TY` line or the end of the input ends the record.
+* Blank lines between records and a UTF-8 byte order mark at the start are ignored.
+
+[[_kotlin_usage_import_tag_values]]
+=== Accessing all tag values of a record
+
+`RisRecord.tagValues()` returns the values of all tags that are set, in the order of `RisTag`, as read-only map,
+e.g. to handle tags your application does not map explicitly:
+
+.Listing the tag values of a record [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=tagValues]
+----
+
+NOTE: The former `processToStream()` (not lazy) and `toRisRecords(scope)` / `toRisLines(scope)` variants are
+deprecated and will be removed in 0.7.0. IntelliJ offers a quick fix to migrate.

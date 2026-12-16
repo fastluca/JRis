@@ -79,20 +79,20 @@ object KRisIoUsageSpec : DescribeSpec({
         }
 
         it("can read from Reader to stream") {
-            rawValuesOf(KRisIO.processToStreamWithProblems(file.bufferedReader()).toList()) shouldBe
+            rawValuesOf(KRisIO.processToLazyStreamWithProblems(file.bufferedReader()).toList()) shouldBe
                 listOf(listOf("FOO"))
         }
 
         it("can read from File to stream") {
-            rawValuesOf(KRisIO.processToStreamWithProblems(file).toList()) shouldBe listOf(listOf("FOO"))
+            rawValuesOf(KRisIO.processToLazyStreamWithProblems(file).toList()) shouldBe listOf(listOf("FOO"))
         }
 
         it("can read from Path to stream") {
-            rawValuesOf(KRisIO.processToStreamWithProblems(file.path).toList()) shouldBe listOf(listOf("FOO"))
+            rawValuesOf(KRisIO.processToLazyStreamWithProblems(file.path).toList()) shouldBe listOf(listOf("FOO"))
         }
 
         it("can read from InputStream to stream") {
-            rawValuesOf(KRisIO.processToStreamWithProblems(file.inputStream()).toList()) shouldBe
+            rawValuesOf(KRisIO.processToLazyStreamWithProblems(file.inputStream()).toList()) shouldBe
                 listOf(listOf("FOO"))
         }
     }

@@ -35,6 +35,7 @@ public object KRisIO {
      * Converts the RISFile lines provided by the reader into a list of [RisRecord]s.
      * May throw an [IOException] if the reader fails to deliver lines
      * or a [KRisException] if the lines cannot be parsed successfully.
+     * The reader is not closed, it belongs to the caller.
      */
     @JvmStatic
     @JvmOverloads
@@ -54,7 +55,7 @@ public object KRisIO {
     @JvmOverloads
     @Throws(IOException::class)
     public fun process(file: File, dispatchers: DispatcherProvider = DefaultDispatcherProvider): List<RisRecord> =
-        process(file.bufferedReader(), dispatchers)
+        file.bufferedReader().use { process(it, dispatchers) }
 
     /**
      * Converts the RISFile lines from the file with the provided path into a list of [RisRecord]s.
@@ -65,12 +66,13 @@ public object KRisIO {
     @JvmOverloads
     @Throws(IOException::class)
     public fun process(filePath: String, dispatchers: DispatcherProvider = DefaultDispatcherProvider): List<RisRecord> =
-        process(File(filePath).bufferedReader(), dispatchers)
+        process(File(filePath), dispatchers)
 
     /**
      * Converts the RISFile lines provided by the [InputStream] into a list of [RisRecord]s.
      * May throw an [IOException] if the stream cannot be read successfully.
      * or a [KRisException] if the lines cannot be parsed successfully.
+     * The input stream is not closed, it belongs to the caller.
      */
     @JvmStatic
     @JvmOverloads
@@ -82,7 +84,7 @@ public object KRisIO {
      * Converts the RISFile lines provided by the reader into a list of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
      * May throw an [IOException] if the reader fails to deliver lines.
-     * The reader is closed after all lines have been read.
+     * The reader is not closed, it belongs to the caller.
      */
     @JvmStatic
     @JvmOverloads
@@ -91,16 +93,15 @@ public object KRisIO {
         reader: Reader,
         dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     ): List<RisImportResult> =
-        BufferedReader(reader).use { bufferedReader ->
-            runBlocking(dispatchers.io) {
-                KRis.processWithProblems(bufferedReader.lineSequence().asFlow()).toList()
-            }
+        runBlocking(dispatchers.io) {
+            KRis.processWithProblems(BufferedReader(reader).lineSequence().asFlow()).toList()
         }
 
     /**
      * Converts the RISFile lines in the provided [File] into a list of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
      * May throw an [IOException] if the file cannot be read successfully.
+     * The file is closed after reading.
      */
     @JvmStatic
     @JvmOverloads
@@ -108,12 +109,13 @@ public object KRisIO {
     public fun processWithProblems(
         file: File,
         dispatchers: DispatcherProvider = DefaultDispatcherProvider,
-    ): List<RisImportResult> = processWithProblems(file.bufferedReader(), dispatchers)
+    ): List<RisImportResult> = file.bufferedReader().use { processWithProblems(it, dispatchers) }
 
     /**
      * Converts the RISFile lines from the file with the provided path into a list of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
      * May throw an [IOException] if the file cannot be read successfully.
+     * The file is closed after reading.
      */
     @JvmStatic
     @JvmOverloads
@@ -121,12 +123,13 @@ public object KRisIO {
     public fun processWithProblems(
         filePath: String,
         dispatchers: DispatcherProvider = DefaultDispatcherProvider,
-    ): List<RisImportResult> = processWithProblems(File(filePath).bufferedReader(), dispatchers)
+    ): List<RisImportResult> = processWithProblems(File(filePath), dispatchers)
 
     /**
      * Converts the RISFile lines provided by the [InputStream] into a list of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
      * May throw an [IOException] if the stream cannot be read successfully.
+     * The input stream is not closed, it belongs to the caller.
      */
     @JvmStatic
     @JvmOverloads
@@ -141,6 +144,11 @@ public object KRisIO {
      * May throw an [IOException] if the reader fails to deliver lines
      * or a [KRisException] if the lines cannot be parsed successfully.
      */
+    @Deprecated(
+        message = "Not lazy, reads all records into memory first. Use processToLazyStream(reader) instead " +
+            "(Java: KRisIO.processToLazyStream(reader)) and close the stream. Will be removed in 0.7.0.",
+        replaceWith = ReplaceWith("processToLazyStream(reader)"),
+    )
     @JvmStatic
     @JvmOverloads
     @Throws(IOException::class)
@@ -157,33 +165,93 @@ public object KRisIO {
      * May throw an [IOException] if the file cannot be read successfully.
      * or a [KRisException] if the lines cannot be parsed successfully.
      */
+    @Deprecated(
+        message = "Not lazy, reads all records into memory first. Use processToLazyStream(file) instead " +
+            "(Java: KRisIO.processToLazyStream(file)) and close the stream. Will be removed in 0.7.0.",
+        replaceWith = ReplaceWith("processToLazyStream(file)"),
+    )
     @JvmStatic
     @JvmOverloads
+    @Suppress("DEPRECATION") // delegates to the deprecated reader variant
     @Throws(IOException::class)
     public fun processToStream(file: File, dispatchers: DispatcherProvider = DefaultDispatcherProvider): Stream<RisRecord> =
-        processToStream(file.bufferedReader(), dispatchers)
+        file.bufferedReader().use { processToStream(it, dispatchers) }
 
     /**
      * Converts the RISFile lines from the file with the provided path into a stream of [RisRecord]s.
      * May throw an [IOException] if the file cannot be read successfully.
      * or a [KRisException] if the lines cannot be parsed successfully.
      */
+    @Deprecated(
+        message = "Not lazy, reads all records into memory first. Use processToLazyStream(filePath) instead " +
+            "(Java: KRisIO.processToLazyStream(filePath)) and close the stream. Will be removed in 0.7.0.",
+        replaceWith = ReplaceWith("processToLazyStream(filePath)"),
+    )
     @JvmStatic
     @JvmOverloads
+    @Suppress("DEPRECATION") // delegates to the deprecated reader variant
     @Throws(IOException::class)
     public fun processToStream(filePath: String, dispatchers: DispatcherProvider = DefaultDispatcherProvider): Stream<RisRecord> =
-        processToStream(File(filePath).bufferedReader(), dispatchers)
+        processToStream(File(filePath), dispatchers)
 
     /**
      * Converts the RISFile lines provided by the [InputStream] into a stream of [RisRecord]s.
      * May throw an [IOException] if the stream cannot be read successfully.
      * or a [KRisException] if the lines cannot be parsed successfully.
      */
+    @Deprecated(
+        message = "Not lazy, reads all records into memory first. Use processToLazyStream(inputStream) instead " +
+            "(Java: KRisIO.processToLazyStream(inputStream)) and close the stream. Will be removed in 0.7.0.",
+        replaceWith = ReplaceWith("processToLazyStream(inputStream)"),
+    )
     @JvmStatic
     @JvmOverloads
+    @Suppress("DEPRECATION") // delegates to the deprecated reader variant
     @Throws(IOException::class)
     public fun processToStream(inputStream: InputStream, dispatchers: DispatcherProvider = DefaultDispatcherProvider): Stream<RisRecord> =
         processToStream(inputStream.bufferedReader(), dispatchers)
+
+    /**
+     * Converts the RISFile lines provided by the reader into a stream of [RisRecord]s.
+     *
+     * The stream is lazy: lines are read only as far as needed for the next record.
+     * A [KRisException] is thrown while consuming the stream if the lines cannot be parsed successfully,
+     * failures of the reader surface as [java.io.UncheckedIOException].
+     * The reader is not closed, it belongs to the caller. Streams read from a file or path close the file when
+     * the stream is closed - consider using try-with-resources (Java) or `use` (Kotlin).
+     */
+    @JvmStatic
+    public fun processToLazyStream(reader: Reader): Stream<RisRecord> =
+        reader.buffered().lines().iterator().asSequence().toRisRecords().asStream()
+
+    /**
+     * Converts the RISFile lines in the provided [File] into a stream of [RisRecord]s.
+     * May throw an [IOException] if the file cannot be opened.
+     * See [processToLazyStream] (Reader) regarding laziness, exceptions and closing.
+     */
+    @JvmStatic
+    @Throws(IOException::class)
+    public fun processToLazyStream(file: File): Stream<RisRecord> {
+        val reader = file.bufferedReader()
+        return processToLazyStream(reader).onClose { reader.close() }
+    }
+
+    /**
+     * Converts the RISFile lines from the file with the provided path into a stream of [RisRecord]s.
+     * May throw an [IOException] if the file cannot be opened.
+     * See [processToLazyStream] (Reader) regarding laziness, exceptions and closing.
+     */
+    @JvmStatic
+    @Throws(IOException::class)
+    public fun processToLazyStream(filePath: String): Stream<RisRecord> = processToLazyStream(File(filePath))
+
+    /**
+     * Converts the RISFile lines provided by the [InputStream] into a stream of [RisRecord]s.
+     * See [processToLazyStream] (Reader) regarding laziness, exceptions and closing.
+     */
+    @JvmStatic
+    public fun processToLazyStream(inputStream: InputStream): Stream<RisRecord> =
+        processToLazyStream(inputStream.bufferedReader())
 
     /**
      * Converts the RISFile lines provided by the reader into a stream of [RisImportResult]s.
@@ -191,47 +259,45 @@ public object KRisIO {
      *
      * The stream is lazy: lines are read only as far as needed for the next result.
      * Failures of the reader surface as [java.io.UncheckedIOException] while consuming the stream.
-     * Closing the stream closes the reader - consider using try-with-resources (Java) or `use` (Kotlin).
+     * The reader is not closed, it belongs to the caller. Streams read from a file or path close the file when
+     * the stream is closed - consider using try-with-resources (Java) or `use` (Kotlin).
      */
     @JvmStatic
-    public fun processToStreamWithProblems(reader: Reader): Stream<RisImportResult> {
-        val bufferedReader = reader.buffered()
-        return bufferedReader.lines().iterator().asSequence()
-            .toRisImportResults()
-            .asStream()
-            .onClose { bufferedReader.close() }
-    }
+    public fun processToLazyStreamWithProblems(reader: Reader): Stream<RisImportResult> =
+        reader.buffered().lines().iterator().asSequence().toRisImportResults().asStream()
 
     /**
      * Converts the RISFile lines in the provided [File] into a stream of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
-     * May throw an [IOException] if the file cannot be opened. See [processToStreamWithProblems] (Reader)
+     * May throw an [IOException] if the file cannot be opened. See [processToLazyStreamWithProblems] (Reader)
      * regarding laziness and closing.
      */
     @JvmStatic
     @Throws(IOException::class)
-    public fun processToStreamWithProblems(file: File): Stream<RisImportResult> =
-        processToStreamWithProblems(file.bufferedReader())
+    public fun processToLazyStreamWithProblems(file: File): Stream<RisImportResult> {
+        val reader = file.bufferedReader()
+        return processToLazyStreamWithProblems(reader).onClose { reader.close() }
+    }
 
     /**
      * Converts the RISFile lines from the file with the provided path into a stream of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
-     * May throw an [IOException] if the file cannot be opened. See [processToStreamWithProblems] (Reader)
+     * May throw an [IOException] if the file cannot be opened. See [processToLazyStreamWithProblems] (Reader)
      * regarding laziness and closing.
      */
     @JvmStatic
     @Throws(IOException::class)
-    public fun processToStreamWithProblems(filePath: String): Stream<RisImportResult> =
-        processToStreamWithProblems(File(filePath).bufferedReader())
+    public fun processToLazyStreamWithProblems(filePath: String): Stream<RisImportResult> =
+        processToLazyStreamWithProblems(File(filePath))
 
     /**
      * Converts the RISFile lines provided by the [InputStream] into a stream of [RisImportResult]s.
      * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
-     * See [processToStreamWithProblems] (Reader) regarding laziness and closing.
+     * See [processToLazyStreamWithProblems] (Reader) regarding laziness and closing.
      */
     @JvmStatic
-    public fun processToStreamWithProblems(inputStream: InputStream): Stream<RisImportResult> =
-        processToStreamWithProblems(inputStream.bufferedReader())
+    public fun processToLazyStreamWithProblems(inputStream: InputStream): Stream<RisImportResult> =
+        processToLazyStreamWithProblems(inputStream.bufferedReader())
 
     //endregion
 

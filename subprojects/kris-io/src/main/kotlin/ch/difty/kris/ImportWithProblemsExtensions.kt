@@ -10,7 +10,7 @@ import java.util.stream.Stream
  * Converts the RISFile lines provided by the [Reader] as receiver into a list of [RisImportResult]s.
  * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
  * May throw an [IOException] if the reader fails to deliver lines.
- * The reader is closed after all lines have been read.
+ * The reader is not closed, it belongs to the caller.
  */
 @JvmOverloads
 public fun Reader.processWithProblems(dispatchers: DispatcherProvider = DefaultDispatcherProvider): List<RisImportResult> =
@@ -47,34 +47,34 @@ public fun InputStream.processWithProblems(dispatchers: DispatcherProvider = Def
  * Converts the RISFile lines provided by the [Reader] as receiver into a stream of [RisImportResult]s.
  * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
  * Failures of the reader surface as [java.io.UncheckedIOException] while consuming the stream.
- * The stream is lazy and closing it closes the underlying reader, see [KRisIO.processToStreamWithProblems].
+ * The stream is lazy. The reader is not closed, it belongs to the caller, see [KRisIO.processToLazyStreamWithProblems].
  */
-public fun Reader.processToStreamWithProblems(): Stream<RisImportResult> =
-    KRisIO.processToStreamWithProblems(this)
+public fun Reader.processToLazyStreamWithProblems(): Stream<RisImportResult> =
+    KRisIO.processToLazyStreamWithProblems(this)
 
 /**
  * Converts the RISFile lines in the [File] provided as receiver into a stream of [RisImportResult]s.
  * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
  * May throw an [IOException] if the file cannot be read successfully.
- * The stream is lazy and closing it closes the underlying reader, see [KRisIO.processToStreamWithProblems].
+ * The stream is lazy and closing it closes the file, see [KRisIO.processToLazyStreamWithProblems].
  */
-public fun File.processToStreamWithProblems(): Stream<RisImportResult> =
-    KRisIO.processToStreamWithProblems(this)
+public fun File.processToLazyStreamWithProblems(): Stream<RisImportResult> =
+    KRisIO.processToLazyStreamWithProblems(this)
 
 /**
  * Converts the RISFile lines from the file with the path provided as receiver into a stream of [RisImportResult]s.
  * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
  * May throw an [IOException] if the file cannot be read successfully.
- * The stream is lazy and closing it closes the underlying reader, see [KRisIO.processToStreamWithProblems].
+ * The stream is lazy and closing it closes the file, see [KRisIO.processToLazyStreamWithProblems].
  */
-public fun String.processToStreamWithProblems(): Stream<RisImportResult> =
-    KRisIO.processToStreamWithProblems(this)
+public fun String.processToLazyStreamWithProblems(): Stream<RisImportResult> =
+    KRisIO.processToLazyStreamWithProblems(this)
 
 /**
  * Converts the RISFile lines provided by the [InputStream] as receiver into a stream of [RisImportResult]s.
  * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
  * May throw an [IOException] if the stream cannot be read successfully.
- * The stream is lazy and closing it closes the underlying reader, see [KRisIO.processToStreamWithProblems].
+ * The stream is lazy. The input stream is not closed, it belongs to the caller, see [KRisIO.processToLazyStreamWithProblems].
  */
-public fun InputStream.processToStreamWithProblems(): Stream<RisImportResult> =
-    KRisIO.processToStreamWithProblems(this)
+public fun InputStream.processToLazyStreamWithProblems(): Stream<RisImportResult> =
+    KRisIO.processToLazyStreamWithProblems(this)

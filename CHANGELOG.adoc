@@ -49,15 +49,19 @@ The format is based on https://keepachangelog.com/en/1.0.0/[Keep a Changelog].
 .Added
 - {url-issues}134[#134] Graceful import: `...WithProblems` variants (`KRis.processWithProblems`,
   `KRis.processListWithProblems`, `KRis.processObservablesWithProblems`, `toRisImportResults`,
-  `KRisIO.processWithProblems`, `KRisIO.processToStreamWithProblems` and the respective IO extensions)
+  `KRisIO.processWithProblems`, `KRisIO.processToLazyStreamWithProblems` and the respective IO extensions)
   return a `RisImportResult` per record instead of throwing. It holds the record, the line range of the record
   (`firstLineNumber`, `lastLineNumber`) and the `RisImportProblem`s
   (kind, severity, line number, tag, raw value, message).
   Problem kinds: `UNKNOWN_TAG`, `INVALID_VALUE`, `ORPHAN_LINE` (errors), `TRUNCATED`, `UNTERMINATED_RECORD` (warnings).
-  `processToStreamWithProblems` streams lazily (lines are read on demand); closing the stream closes the reader.
-  `processWithProblems` closes the reader after reading all lines.
+  `processToLazyStreamWithProblems` streams lazily (lines are read on demand).
+  KRis closes what it opens itself (file, path) and leaves open what the caller passes in (reader, input stream).
 - {url-issues}134[#134] `KRisException.problem` provides the `RisImportProblem` that caused the exception
 - {url-issues}134[#134] `RisRecord.tagValues()` returns the values of all tags that are set as read-only map
+- {url-issues}613[#613] `KRisIO.processToLazyStream` and the extensions `processToLazyStream()`: lazy streams of records,
+  lines are read on demand. Closing the stream closes the file if KRis opened it.
+- {url-issues}613[#613] `Sequence<String>.toRisRecords()` and `Sequence<RisRecord>.toRisLines()` without coroutine scope:
+  plain lazy sequences, evaluated in the calling thread
 
 .Changed
 - {url-issues}134[#134] The `KRisException` thrown on import now names the problem, the line number and the raw value
@@ -66,6 +70,7 @@ The format is based on https://keepachangelog.com/en/1.0.0/[Keep a Changelog].
 - {url-issues}134[#134] An unknown tag following an abstract (`AB`) is reported as unknown tag
   instead of replacing the abstract
 - {url-issues}134[#134] Lines consisting of whitespace only are treated as empty lines
+- {url-issues}613[#613] `KRisException` extends `RuntimeException` instead of `Throwable`, so Java code can catch it
 
 .Fixed
 - {url-issues}134[#134] An invalid reference type (`TY`) throws `KRisException` instead of `IllegalArgumentException`
@@ -76,10 +81,17 @@ The format is based on https://keepachangelog.com/en/1.0.0/[Keep a Changelog].
 - {url-issues}134[#134] A continuation line starting with `ER` (e.g. `ERythrocytes`) no longer ends the record
 - {url-issues}134[#134] A record missing `ER` before the next record (`TY`) is no longer merged with the next one
 - {url-issues}134[#134] A UTF-8 byte order mark at the start of the input is ignored
+- {url-issues}613[#613] `KRisIO.process(file | path)` and `processToStream(file | path)` (and their extensions) close the file
+- {url-issues}613[#613] The deprecated `Sequence` variants `toRisRecords(scope)` and `toRisLines(scope)` no longer leak a coroutine
+  (the scope is no longer used)
+
+.Deprecated
+- {url-issues}613[#613] `KRisIO.processToStream(…)` and the extensions `processToStream()` (not lazy)
+  in favor of `processToLazyStream(…)`. To be removed in 0.7.0.
+- {url-issues}613[#613] `Sequence<String>.toRisRecords(scope)` and `Sequence<RisRecord>.toRisLines(scope)`
+  in favor of the variants without scope. To be removed in 0.7.0.
 
 ////
-.Deprecated
-
 .Removed
 
 .Security

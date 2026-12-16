@@ -1,7 +1,7 @@
 [[_java_usage]]
 = Using `KRis` from Java
 
-Building RisRecords in Java is more cumbersome than in kotlin,
+Building `RisRecord`s in Java is more cumbersome than in Kotlin,
 as we cannot simply use the default arguments of the data class or comfortably use extension functions.
 
 [[_java_export]]
@@ -111,104 +111,33 @@ L2  - https://www.ncbi.nlm.nih.gov/pubmed/29574476
 ER  -
 ----
 
-[[_java_import_file]]
-=== Reading from File
+[[_java_import_variants]]
+=== Strict import or reporting problems
 
-If we have a reader, file, input stream or simply the path of the file, we can use the method `process` on `KRisIO`.
-We will receive a list of [RisRecord] instances.
+Every import method comes in two variants:
 
-.Reading RIS records from BufferedReader [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processReader]
-----
+* The *strict* variants return `RisRecord` instances. They throw a `KRisException` on the first error,
+  e.g. an unknown tag or an unknown reference type in `TY`.
+* The *reporting* variants (`...WithProblems`) return one `RisImportResult` per record and do not throw on such errors.
+  A result provides the record (`getRecord()`), the problems encountered (`getProblems()`)
+  and the range of lines of the record in the input (`getFirstLineNumber()`, `getLastLineNumber()`).
 
-.Reading RIS records from File [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processFile]
-----
+[cols="2,3,3",options="header"]
+|===
+|Source |Strict |Reporting problems
+|File, path, reader, input stream |`KRisIO.process` |`KRisIO.processWithProblems`
+|File, path, reader, input stream (lazy) |`KRisIO.processToLazyStream` |`KRisIO.processToLazyStreamWithProblems`
+|`List<String>` |`KRis.processList` |`KRis.processListWithProblems`
+|`Observable<String>` |`KRis.processObservables` |`KRis.processObservablesWithProblems`
+|===
 
-.Reading RIS records from InputStream [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processInputStream]
-----
-
-.Reading RIS records from Path [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processPath]
-----
-
-While this is sufficient to process reasonably small files, you may prefer consuming streams for processing large files.
-
-.Reading RIS records as stream from BufferedReader [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processReaderAsStream]
-----
-
-.Reading RIS records as stream from File [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processFileAsStream]
-----
-
-.Reading RIS records as stream from InputStream [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processInputStreamAsStream]
-----
-
-.Reading RIS records as stream from Path [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processPathAsStream]
-----
-
-[[_java_import_memory]]
-=== RIS file lines in memory
-
-[[_java_import_memory_blocking]]
-==== Lists: Blocking conversion
-
-In case we have the file content already in memory, we can pass it as a list.
-
-.Processing RIS records as list of strings [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=passRisLinesAsList]
-----
-
-[[_java_import_memory_nonblocking]]
-==== Observable : Non-blocking conversion
-
-.Converting an observable of ris line strings in non-blocking manner into RisRecords [Java]
-[subs=attributes+,source,java]
-----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide//GuideExamples.java[tags=processObservables]
-----
-
-[[_java_import_problems]]
-=== Graceful import: reporting problems instead of throwing
-
-By default, the import throws a `KRisException` on the first error, e.g. an unknown tag or an unknown reference type
-in `TY`. The message names the problem, the line number and the raw value (abbreviated to 100 characters),
-the exception's `getProblem()` provides the details as `RisImportProblem`.
-
-If you prefer to continue importing, use the `...WithProblems` variants
-(`KRisIO.processWithProblems`, `KRisIO.processToStreamWithProblems`,
-`KRis.processListWithProblems`, `KRis.processObservablesWithProblems`).
-They return a `RisImportResult` per record, providing the record (`getRecord()`), the problems encountered (`getProblems()`) and the range of lines of the record
-(`getFirstLineNumber()`, `getLastLineNumber()`).
-Each `RisImportProblem` provides its kind (`getKind()`), the derived severity (`getSeverity()`),
+Each `RisImportProblem` provides its kind (`getKind()`), the severity derived from it (`getSeverity()`),
 the line number, the tag, the untyped raw value and an English message.
-The kind is suitable e.g. as key for translated messages.
+The kind is suitable e.g. as key for translated messages. Errors make the strict variants throw, warnings don't:
 
 [cols="2,1,4",options="header"]
 |===
-|Kind |Severity |Behavior
+|Kind |Severity |Effect
 |`UNKNOWN_TAG` |`ERROR` |The line is skipped.
 |`INVALID_VALUE` |`ERROR` |The field remains unset (e.g. an unknown reference type in `TY`).
 |`ORPHAN_LINE` |`ERROR` |The line is skipped (a non-tag line before the first tag of a record, e.g. a header).
@@ -216,32 +145,104 @@ The kind is suitable e.g. as key for translated messages.
 |`UNTERMINATED_RECORD` |`WARNING` |The record lacks `ER` (before the next `TY` or the end of the input). It is delivered anyway.
 |===
 
-Errors make the default import throw, warnings don't.
+The `KRisException` thrown by the strict variants names the problem, the line number and the raw value
+(abbreviated to 100 characters). It is unchecked, `getProblem()` provides the details:
 
-* The `processToStreamWithProblems` variants are lazy: lines are read only as far as needed for the next result.
-  Closing the stream closes the underlying reader, so use the stream within try-with-resources.
-* A line starting with a two character tag followed by `  -` (e.g. `TI  - `) is a tag line.
-  Any other non-blank line continues the value of the preceding tag and is appended with a new line.
-  For list tags (e.g. `AU`, `KW`) it is appended to the last element, e.g. `"Smith,\nJ."`.
-  Values containing new lines are thus exported and re-imported unchanged (empty lines within a value are not preserved).
-* A record ends with `ER  -`. If `ER` is missing, the next `TY` line or the end of the input ends the record
-  (reported as `UNTERMINATED_RECORD`). Blank lines between records and a UTF-8 byte order mark at the start are ignored.
-* `RisRecord.tagValues()` returns the values of all tags that are set, in the order of `RisTag`, as read-only map.
+.Handling the exception of the strict import [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processCatchingKRisException]
+----
 
-.Reading RIS records from Path, reporting problems [Java]
+KRis closes what it opens itself (file, path). A reader or input stream you pass in belongs to you, KRis does not close it.
+
+[[_java_import_file]]
+=== Reading from a file
+
+The methods of `KRisIO` accept a `File`, a path (`String`), a `Reader` or an `InputStream` and return a list:
+
+.Reading RIS records [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=process]
+----
+
+.Reading RIS records, reporting problems [Java]
 [subs=attributes+,source,java]
 ----
 include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processWithProblems]
 ----
 
-.Streaming RIS records lazily from Path, reporting problems [Java]
+[[_java_import_lazy]]
+=== Reading large files lazily
+
+The lazy variants return a `Stream` that reads the lines only as far as needed for the next record.
+Errors are thrown while consuming the stream, IO errors as `UncheckedIOException`.
+Use the stream within try-with-resources: closing it closes the file if KRis opened it.
+
+.Reading RIS records lazily [Java]
 [subs=attributes+,source,java]
 ----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processToStreamWithProblems]
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processToLazyStream]
 ----
 
-.Processing RIS records as list of strings, reporting problems [Java]
+.Reading RIS records lazily, reporting problems [Java]
 [subs=attributes+,source,java]
 ----
-include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=passRisLinesWithProblemsAsList]
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processToLazyStreamWithProblems]
 ----
+
+[[_java_import_memory]]
+=== RIS file lines in memory
+
+If the lines are already in memory, pass them as list (blocking) or as RxJava2 observable (non-blocking):
+
+.Processing RIS lines as list [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processList]
+----
+
+.Processing RIS lines as list, reporting problems [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processListWithProblems]
+----
+
+.Processing RIS lines as observable [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processObservables]
+----
+
+.Processing RIS lines as observable, reporting problems [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=processObservablesWithProblems]
+----
+
+[[_java_import_format]]
+=== How lines are read
+
+Both variants read the lines the same way:
+
+* A line starting with a two character tag followed by `  -` (e.g. `TI  - `) is a tag line.
+* Any other non-blank line continues the value of the preceding tag and is appended with a new line.
+  For list tags (e.g. `AU`, `KW`) it is appended to the last element, e.g. `"Smith,\nJ."`.
+  Values containing new lines are thus exported and re-imported unchanged (empty lines within a value are not preserved).
+* A record ends with `ER  -`. If `ER` is missing, the next `TY` line or the end of the input ends the record.
+* Blank lines between records and a UTF-8 byte order mark at the start are ignored.
+
+[[_java_import_tag_values]]
+=== Accessing all tag values of a record
+
+`RisRecord.tagValues()` returns the values of all tags that are set, in the order of `RisTag`, as read-only map,
+e.g. to handle tags your application does not map explicitly:
+
+.Listing the tag values of a record [Java]
+[subs=attributes+,source,java]
+----
+include::../../../../../subprojects/kris-guide/src/test/java/ch/difty/kris/guide/GuideExamples.java[tags=tagValues]
+----
+
+NOTE: The former `KRisIO.processToStream` variants (not lazy) are deprecated and will be removed in 0.7.0.

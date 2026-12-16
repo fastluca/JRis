@@ -17,7 +17,7 @@ public final class ch/difty/kris/KRis {
 	public static final fun risTagNames ()Ljava/util/List;
 }
 
-public final class ch/difty/kris/KRisException : java/lang/Throwable {
+public final class ch/difty/kris/KRisException : java/lang/RuntimeException {
 	public fun <init> (Ljava/lang/String;)V
 	public fun <init> (Ljava/lang/String;Lch/difty/kris/RisImportProblem;)V
 	public final fun getProblem ()Lch/difty/kris/RisImportProblem;
@@ -30,6 +30,7 @@ public final class ch/difty/kris/KRisExtensionsKt {
 	public static final fun toRisImportResults (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun toRisLines (Ljava/util/List;)Ljava/util/List;
 	public static final fun toRisLines (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static final fun toRisLines (Lkotlin/sequences/Sequence;)Lkotlin/sequences/Sequence;
 	public static final fun toRisLines (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;)Lkotlin/sequences/Sequence;
 	public static final fun toRisLines (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun toRisLines (Lkotlinx/coroutines/flow/Flow;Ljava/util/List;)Lkotlinx/coroutines/flow/Flow;
@@ -37,6 +38,7 @@ public final class ch/difty/kris/KRisExtensionsKt {
 	public static synthetic fun toRisLines$default (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
 	public static synthetic fun toRisLines$default (Lkotlinx/coroutines/flow/Flow;Ljava/util/List;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun toRisRecords (Ljava/util/List;)Ljava/util/List;
+	public static final fun toRisRecords (Lkotlin/sequences/Sequence;)Lkotlin/sequences/Sequence;
 	public static final fun toRisRecords (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;)Lkotlin/sequences/Sequence;
 	public static final fun toRisRecords (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun toRisRecords$default (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;ILjava/lang/Object;)Lkotlin/sequences/Sequence;

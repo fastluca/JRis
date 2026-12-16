@@ -2,6 +2,7 @@ package ch.difty.kris.usage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -100,6 +101,16 @@ class KRisUsageTest {
         assertThatThrownBy(() -> KRis.processList(risLinesWithProblem))
             .isInstanceOfSatisfying(KRisException.class, e ->
                 assertThat(e.getProblem().getKind()).isEqualTo(RisImportProblem.Kind.INVALID_VALUE));
+    }
+
+    @Test
+    void whenProcessingRisLinesWithProblemStrictly_exceptionIsUncheckedAndCanBeCaughtAsRuntimeException() {
+        try {
+            KRis.processList(risLinesWithProblem);
+            fail("expected KRisException");
+        } catch (RuntimeException e) {
+            assertThat(e).isInstanceOf(KRisException.class);
+        }
     }
 
     @Test

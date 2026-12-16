@@ -12,4 +12,4 @@ KRis is a kotlin implementation that aims to be used as a library for Kotlin and
 It is available on https://github.com/ursjoss/KRis[GitHub] and can be used via gradle or maven dependency management.
 KRis started as a fork of https://github.com/fastluca/JRis[JRis], which was developed by Gianluca Colaianni (fastluca).
 
-KRis requires Java Platform 17 or later.
+KRis requires Java Platform 21 or later.

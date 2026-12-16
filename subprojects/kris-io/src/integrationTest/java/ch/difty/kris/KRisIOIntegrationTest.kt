@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // tests the deprecated processToStream variants on purpose
+
 package ch.difty.kris
 
 import ch.difty.kris.domain.RisRecord

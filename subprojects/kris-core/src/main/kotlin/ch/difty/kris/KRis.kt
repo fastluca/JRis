@@ -16,8 +16,9 @@ import kotlinx.coroutines.rx2.asObservable
 /**
  * Thrown if RIS lines cannot be parsed successfully. If caused by a problem encountered while importing,
  * [problem] provides its details (kind, line number, tag, raw value) - otherwise it is null.
+ * Unchecked, i.e. it can be caught from Java without being declared.
  */
-public class KRisException(message: String, public val problem: RisImportProblem?) : Throwable(message) {
+public class KRisException(message: String, public val problem: RisImportProblem?) : RuntimeException(message) {
     public constructor(message: String) : this(message, null)
 
     private companion object {

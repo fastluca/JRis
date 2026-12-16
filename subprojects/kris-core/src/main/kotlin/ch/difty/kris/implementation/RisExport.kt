@@ -17,28 +17,46 @@ internal object RisExport {
      * Converts a flow of [RisRecord]s into a flow of [String]s in RIS file format.
      * Optionally accepts a list of names of [RisTag]s defining a sort order for the [RisTag]s in the file.
      */
-    @Suppress("OpenClosedPrinciple")
     internal fun build(recordFlow: Flow<RisRecord>, sort: List<String> = emptyList()): Flow<String> = flow {
-        fun RisTag.withValue(value: Any): String = "$this$TAG_SEPARATOR$value$LINE_SEPARATOR"
-        val sortMap = sort.withIndex().associate { RisTag.valueOf(it.value) to it.index }.toMap()
+        val tagOrder = tagOrder(sort)
         var firstRecord = true
         recordFlow.collect { risRecord ->
             if (!firstRecord) emit(LINE_SEPARATOR)
             firstRecord = false
-            RisTag.entries.sortedWith(sortMap.toComparator()).forEach { tag ->
-                tag.getFrom(risRecord)?.let { recordValue: Any ->
-                    when (recordValue) {
-                        is List<*> -> recordValue.forEach { listValue ->
-                            emit(tag.withValue(listValue as String))
-                        }
-
-                        is String -> emit(tag.withValue(recordValue.truncatedTo(tag.maxLength)))
-                        else -> emit(tag.withValue(recordValue))
-                    }
-                }
-            }
+            risRecord.linesIn(tagOrder).forEach { emit(it) }
         }
     }
+
+    /**
+     * Converts a sequence of [RisRecord]s lazily into a sequence of [String]s in RIS file format.
+     */
+    internal fun build(records: Sequence<RisRecord>): Sequence<String> = sequence {
+        val tagOrder = tagOrder(emptyList())
+        var firstRecord = true
+        records.forEach { risRecord ->
+            if (!firstRecord) yield(LINE_SEPARATOR)
+            firstRecord = false
+            yieldAll(risRecord.linesIn(tagOrder))
+        }
+    }
+
+    /** The tags in the order they are written: by required order, then by [sort] (names of [RisTag]s), then by name. */
+    private fun tagOrder(sort: List<String>): List<RisTag> {
+        val sortMap = sort.withIndex().associate { RisTag.valueOf(it.value) to it.index }.toMap()
+        return RisTag.entries.sortedWith(sortMap.toComparator())
+    }
+
+    /** The lines in RIS file format of the [RisRecord] (receiver), with the tags in [tagOrder]. */
+    private fun RisRecord.linesIn(tagOrder: List<RisTag>): List<String> = tagOrder.flatMap { tag ->
+        when (val recordValue = tag.getFrom(this)) {
+            null -> emptyList()
+            is List<*> -> recordValue.map { listValue -> tag.withValue(listValue as String) }
+            is String -> listOf(tag.withValue(recordValue.truncatedTo(tag.maxLength)))
+            else -> listOf(tag.withValue(recordValue))
+        }
+    }
+
+    private fun RisTag.withValue(value: Any): String = "$this$TAG_SEPARATOR$value$LINE_SEPARATOR"
 
     /**
      * Sorting
