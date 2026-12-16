@@ -6,3 +6,4 @@ build/
 out/
 s101plugin.state
 .kotlin/
+.scratch/
