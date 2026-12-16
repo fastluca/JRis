@@ -66,6 +66,25 @@ public final class ch/difty/kris/ImportExtensionsKt {
 	public static synthetic fun processToStream$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
 }
 
+public final class ch/difty/kris/ImportWithProblemsExtensionsKt {
+	public static final fun processToStreamWithProblems (Ljava/io/File;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/io/InputStream;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/io/Reader;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/lang/String;)Ljava/util/stream/Stream;
+	public static final fun processWithProblems (Ljava/io/File;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/File;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/InputStream;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/Reader;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/lang/String;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/io/File;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+}
+
 public final class ch/difty/kris/KRisIO {
 	public static final field INSTANCE Lch/difty/kris/KRisIO;
 	public static final fun export (Ljava/util/List;Ljava/io/File;)V
@@ -108,5 +127,21 @@ public final class ch/difty/kris/KRisIO {
 	public static synthetic fun processToStream$default (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
 	public static synthetic fun processToStream$default (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
 	public static synthetic fun processToStream$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/io/File;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/io/InputStream;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/io/Reader;)Ljava/util/stream/Stream;
+	public static final fun processToStreamWithProblems (Ljava/lang/String;)Ljava/util/stream/Stream;
+	public static final fun processWithProblems (Ljava/io/File;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/File;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/InputStream;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/Reader;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/lang/String;)Ljava/util/List;
+	public static final fun processWithProblems (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/io/File;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/io/InputStream;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/io/Reader;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun processWithProblems$default (Ljava/lang/String;Lch/difty/kris/DispatcherProvider;ILjava/lang/Object;)Ljava/util/List;
 }
 

@@ -1,65 +1,49 @@
 package ch.difty.kris.implementation
 
 import ch.difty.kris.KRisException
-import ch.difty.kris.TAG_SEPARATOR
+import ch.difty.kris.RisImportProblem
+import ch.difty.kris.RisImportResult
+import ch.difty.kris.abbreviatedTo
 import ch.difty.kris.domain.RisRecord
-import ch.difty.kris.domain.RisTag
-import ch.difty.kris.domain.RisType
-import ch.difty.kris.truncatedTo
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterNot
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
-private val TAG_LENGTH = RisTag.ER.name.length
-private val START_INDEX_VALUE = TAG_LENGTH + TAG_SEPARATOR.length
+private const val MAX_RAW_VALUE_LENGTH_IN_MESSAGE = 100
 
 internal object RisImport {
 
     /**
      * Converts a flow of [String]s, conforming to the RIS format into a flow of [RisRecord]s.
+     * Throws a [KRisException] on the first problem encountered.
      */
-    internal fun process(lineFlow: Flow<String>): Flow<RisRecord> = flow {
-        var record = RisRecord()
-        var previousTag: RisTag? = null
-
-        lineFlow.filterNotNull()
-            .filterNot { line -> line.isEmpty() }
-            .collect { l ->
-                val line = l.removeSuffix("\r\n").removeSuffix("\n").removeSuffix("\r")
-                if (line.isEndOfRecord()) {
-                    emit(record)
-                    record = RisRecord()
-                } else {
-                    previousTag = record.fillFrom(line, previousTag)
-                }
-            }
-    }
-
-    private fun String.isEndOfRecord() = startsWith(RisTag.ER.name)
+    internal fun process(lineFlow: Flow<String>): Flow<RisRecord> =
+        parse(lineFlow) { problem ->
+            throw KRisException("${problem.message}: '${problem.rawValue.abbreviatedTo(MAX_RAW_VALUE_LENGTH_IN_MESSAGE)}'", problem)
+        }.map { it.record }
 
     /**
-     * Fills the tag and the respective value into the [RisRecord] (receiver).
-     * Returns the tag as context for parsing the next line.
+     * Converts a flow of [String]s, conforming to the RIS format into a flow of [RisImportResult]s,
+     * reporting the problems encountered instead of throwing.
      */
-    private fun RisRecord.fillFrom(line: String, previousTag: RisTag?): RisTag? {
-        if (line.length < START_INDEX_VALUE + 1)
-            return previousTag
+    internal fun processWithProblems(lineFlow: Flow<String>): Flow<RisImportResult> = parse(lineFlow) {}
 
-        val tagName = line.substring(0, TAG_LENGTH)
-        val tag = RisTag.fromName(tagName)
-            ?: if (previousTag == RisTag.AB) RisTag.AB
-            else throw KRisException("Unable to parse tag '$tagName'")
-        tag.setInto(this, tag.typeSafeValueFrom(line))
-        return tag
+    /**
+     * Converts a sequence of [String]s, conforming to the RIS format into a sequence of [RisImportResult]s,
+     * reporting the problems encountered instead of throwing. The lines are consumed lazily.
+     */
+    internal fun processWithProblems(lines: Sequence<String>): Sequence<RisImportResult> = sequence {
+        val assembler = RisRecordAssembler {}
+        lines.forEach { line -> assembler.accept(line)?.let { yield(it) } }
+        assembler.finish()?.let { yield(it) }
     }
 
-    private fun RisTag.typeSafeValueFrom(line: String): Any {
-        val rawValue: String = line.substring(START_INDEX_VALUE).trim()
-        return when (kClass) {
-            RisType::class -> RisType.valueOf(rawValue)
-            Long::class -> rawValue.toLong()
-            else -> rawValue.truncatedTo(maxLength)
-        }
+    /**
+     * Parses the lines into [RisImportResult]s, delegating every error encountered to [handleError] (strategy).
+     */
+    private fun parse(lineFlow: Flow<String>, handleError: (RisImportProblem) -> Unit): Flow<RisImportResult> = flow {
+        val assembler = RisRecordAssembler(handleError)
+        lineFlow.collect { line -> assembler.accept(line)?.let { emit(it) } }
+        assembler.finish()?.let { emit(it) }
     }
 }

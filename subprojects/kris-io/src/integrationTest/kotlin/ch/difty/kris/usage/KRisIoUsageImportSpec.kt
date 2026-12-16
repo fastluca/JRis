@@ -1,12 +1,16 @@
 package ch.difty.kris.usage
 
+import ch.difty.kris.RisImportResult
 import ch.difty.kris.accept
 import ch.difty.kris.domain.RisRecord
 import ch.difty.kris.domain.RisType
 import ch.difty.kris.process
 import ch.difty.kris.processToStream
+import ch.difty.kris.processToStreamWithProblems
+import ch.difty.kris.processWithProblems
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -60,6 +64,39 @@ object KRisIoUsageImportSpec : DescribeSpec({
             it("can read from path") {
                 val path = file.path
                 path.processToStream().toList() shouldHaveSize 1
+            }
+        }
+    }
+
+    describe("importing from file with problems") {
+        val file = withContext(Dispatchers.IO) {
+            File.createTempFile("kris4", null, null)
+        }.also {
+            it.writeText("TY  - FOO\nTI  - title\nER  - \n")
+            it.deleteOnExit()
+        }
+        val expected = listOf(listOf("FOO"))
+        fun List<RisImportResult>.rawValues() = map { r -> r.problems.map { p -> p.rawValue } }
+
+        describe("list methods") {
+            it("can read from File") { file.processWithProblems().rawValues() shouldBe expected }
+            it("can read from Reader") { file.bufferedReader().processWithProblems().rawValues() shouldBe expected }
+            it("can read from stream") { file.inputStream().processWithProblems().rawValues() shouldBe expected }
+            it("can read from path") { file.path.processWithProblems().rawValues() shouldBe expected }
+        }
+
+        describe("toStream variants") {
+            it("can read from File") {
+                file.processToStreamWithProblems().toList().rawValues() shouldBe expected
+            }
+            it("can read from Reader") {
+                file.bufferedReader().processToStreamWithProblems().toList().rawValues() shouldBe expected
+            }
+            it("can read from stream") {
+                file.inputStream().processToStreamWithProblems().toList().rawValues() shouldBe expected
+            }
+            it("can read from path") {
+                file.path.processToStreamWithProblems().toList().rawValues() shouldBe expected
             }
         }
     }

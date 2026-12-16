@@ -47,15 +47,40 @@ The format is based on https://keepachangelog.com/en/1.0.0/[Keep a Changelog].
 {url-cl}0.5.26++...++main[Full Changelog]
 
 .Added
+- {url-issues}134[#134] Graceful import: `...WithProblems` variants (`KRis.processWithProblems`,
+  `KRis.processListWithProblems`, `KRis.processObservablesWithProblems`, `toRisImportResults`,
+  `KRisIO.processWithProblems`, `KRisIO.processToStreamWithProblems` and the respective IO extensions)
+  return a `RisImportResult` per record instead of throwing. It holds the record, the line range of the record
+  (`firstLineNumber`, `lastLineNumber`) and the `RisImportProblem`s
+  (kind, severity, line number, tag, raw value, message).
+  Problem kinds: `UNKNOWN_TAG`, `INVALID_VALUE`, `ORPHAN_LINE` (errors), `TRUNCATED`, `UNTERMINATED_RECORD` (warnings).
+  `processToStreamWithProblems` streams lazily (lines are read on demand); closing the stream closes the reader.
+  `processWithProblems` closes the reader after reading all lines.
+- {url-issues}134[#134] `KRisException.problem` provides the `RisImportProblem` that caused the exception
+- {url-issues}134[#134] `RisRecord.tagValues()` returns the values of all tags that are set as read-only map
+
+.Changed
+- {url-issues}134[#134] The `KRisException` thrown on import now names the problem, the line number and the raw value
+  (abbreviated to 100 characters)
+- {url-issues}134[#134] A last record not terminated by `ER` is delivered instead of silently dropped
+- {url-issues}134[#134] An unknown tag following an abstract (`AB`) is reported as unknown tag
+  instead of replacing the abstract
+- {url-issues}134[#134] Lines consisting of whitespace only are treated as empty lines
+
+.Fixed
+- {url-issues}134[#134] An invalid reference type (`TY`) throws `KRisException` instead of `IllegalArgumentException`
+- {url-issues}134[#134] Values spanning several lines (e.g. structured abstracts) are imported completely:
+  continuation lines are appended with a new line instead of replacing the value (`AB`)
+  or being reported as unknown tag (other tags). Continuation lines shorter than 7 characters are no longer dropped.
+  Values containing new lines are thus re-imported as exported.
+- {url-issues}134[#134] A continuation line starting with `ER` (e.g. `ERythrocytes`) no longer ends the record
+- {url-issues}134[#134] A record missing `ER` before the next record (`TY`) is no longer merged with the next one
+- {url-issues}134[#134] A UTF-8 byte order mark at the start of the input is ignored
 
 ////
-.Changed
-
 .Deprecated
 
 .Removed
-
-.Fixed
 
 .Security
 

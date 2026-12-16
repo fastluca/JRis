@@ -4,6 +4,7 @@ package ch.difty.kris
 
 import ch.difty.kris.domain.RisRecord
 import ch.difty.kris.domain.RisTag
+import ch.difty.kris.implementation.RisImport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
@@ -25,10 +26,22 @@ import java.nio.channels.ClosedChannelException
 public fun Flow<String>.toRisRecords(): Flow<RisRecord> = KRis.process(this)
 
 /**
+ * Converts a flow of Strings (representing lines in a RIS file) (as receiver) into a flow of [RisImportResult]s.
+ * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
+ */
+public fun Flow<String>.toRisImportResults(): Flow<RisImportResult> = KRis.processWithProblems(this)
+
+/**
  * Converts a list of Strings (representing lines in a RIS file) (as receiver) itno a list of [RisRecord]s.
  * May throw a [KRisException] if the line list of Strings cannot be parsed successfully.
  */
 public fun List<String>.toRisRecords(): List<RisRecord> = KRis.processList(this)
+
+/**
+ * Converts a list of Strings (representing lines in a RIS file) (as receiver) into a list of [RisImportResult]s.
+ * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
+ */
+public fun List<String>.toRisImportResults(): List<RisImportResult> = KRis.processListWithProblems(this)
 
 /**
  * Converts a sequence of Strings (representing lines in a RIS file) (as receiver) into a sequence of [RisRecord]s
@@ -37,6 +50,13 @@ public fun List<String>.toRisRecords(): List<RisRecord> = KRis.processList(this)
 @OptIn(DelicateCoroutinesApi::class)
 public fun Sequence<String>.toRisRecords(scope: CoroutineScope = GlobalScope): Sequence<RisRecord> =
     mapSequence(KRis::process, scope)
+
+/**
+ * Converts a sequence of Strings (representing lines in a RIS file) (as receiver) into a sequence of
+ * [RisImportResult]s. The lines are consumed lazily, i.e. only as far as needed for the next result.
+ * Does not throw on unknown tags or unparsable values but reports them as [RisImportProblem]s.
+ */
+public fun Sequence<String>.toRisImportResults(): Sequence<RisImportResult> = RisImport.processWithProblems(this)
 //endregion
 
 //region:export - RisRecords -> RISFile lines

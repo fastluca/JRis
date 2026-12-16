@@ -1,5 +1,7 @@
 package ch.difty.kris.domain
 
+import java.util.Collections
+
 /**
  * A single RIS record. It contains all the allowed tags from RIS format.
  */
@@ -289,6 +291,25 @@ public data class RisRecord(
     public var accessDate: String? = null,
 
     ) {
+
+    /**
+     * Returns the values of all tags that are set, in the order of [RisTag].
+     * Tags with null values, blank strings or empty lists are left out, so an empty map means nothing is set.
+     * Values are [String]s, [RisType] (for `TY`) or lists of [String]s. The map and the lists are read-only copies.
+     */
+    public fun tagValues(): Map<RisTag, Any> {
+        val values = LinkedHashMap<RisTag, Any>()
+        RisTag.entries.filter { it != RisTag.ER }.forEach { tag ->
+            when (val value = tag.getFrom(this)) {
+                null -> Unit
+                is List<*> -> if (value.isNotEmpty()) values[tag] = Collections.unmodifiableList(value.toList())
+                is String -> if (value.isNotBlank()) values[tag] = value
+                else -> values[tag] = value
+            }
+        }
+        return Collections.unmodifiableMap(values)
+    }
+
     // This whole bloating builder is only necessary for Java inter-operability.
     public class Builder {
         private var type: RisType? = null

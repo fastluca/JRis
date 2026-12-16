@@ -10,16 +10,24 @@ public final class ch/difty/kris/KRis {
 	public static synthetic fun exportObservable$default (Lio/reactivex/Observable;Ljava/util/List;ILjava/lang/Object;)Lio/reactivex/Observable;
 	public final fun process (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun processList (Ljava/util/List;)Ljava/util/List;
+	public static final fun processListWithProblems (Ljava/util/List;)Ljava/util/List;
 	public static final fun processObservables (Lio/reactivex/Observable;)Lio/reactivex/Observable;
+	public static final fun processObservablesWithProblems (Lio/reactivex/Observable;)Lio/reactivex/Observable;
+	public final fun processWithProblems (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun risTagNames ()Ljava/util/List;
 }
 
 public final class ch/difty/kris/KRisException : java/lang/Throwable {
 	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lch/difty/kris/RisImportProblem;)V
+	public final fun getProblem ()Lch/difty/kris/RisImportProblem;
 }
 
 public final class ch/difty/kris/KRisExtensionsKt {
 	public static final fun getRisTagNames ()Ljava/util/List;
+	public static final fun toRisImportResults (Ljava/util/List;)Ljava/util/List;
+	public static final fun toRisImportResults (Lkotlin/sequences/Sequence;)Lkotlin/sequences/Sequence;
+	public static final fun toRisImportResults (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun toRisLines (Ljava/util/List;)Ljava/util/List;
 	public static final fun toRisLines (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
 	public static final fun toRisLines (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;)Lkotlin/sequences/Sequence;
@@ -32,6 +40,63 @@ public final class ch/difty/kris/KRisExtensionsKt {
 	public static final fun toRisRecords (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;)Lkotlin/sequences/Sequence;
 	public static final fun toRisRecords (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun toRisRecords$default (Lkotlin/sequences/Sequence;Lkotlinx/coroutines/CoroutineScope;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+}
+
+public final class ch/difty/kris/RisImportProblem : java/io/Serializable {
+	public fun <init> (Lch/difty/kris/RisImportProblem$Kind;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Lch/difty/kris/RisImportProblem$Kind;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Lch/difty/kris/RisImportProblem$Kind;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lch/difty/kris/RisImportProblem;
+	public static synthetic fun copy$default (Lch/difty/kris/RisImportProblem;Lch/difty/kris/RisImportProblem$Kind;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lch/difty/kris/RisImportProblem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lch/difty/kris/RisImportProblem$Kind;
+	public final fun getLineNumber ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRawValue ()Ljava/lang/String;
+	public final fun getSeverity ()Lch/difty/kris/RisImportProblem$Severity;
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ch/difty/kris/RisImportProblem$Kind : java/lang/Enum {
+	public static final field INVALID_VALUE Lch/difty/kris/RisImportProblem$Kind;
+	public static final field ORPHAN_LINE Lch/difty/kris/RisImportProblem$Kind;
+	public static final field TRUNCATED Lch/difty/kris/RisImportProblem$Kind;
+	public static final field UNKNOWN_TAG Lch/difty/kris/RisImportProblem$Kind;
+	public static final field UNTERMINATED_RECORD Lch/difty/kris/RisImportProblem$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getSeverity ()Lch/difty/kris/RisImportProblem$Severity;
+	public static fun valueOf (Ljava/lang/String;)Lch/difty/kris/RisImportProblem$Kind;
+	public static fun values ()[Lch/difty/kris/RisImportProblem$Kind;
+}
+
+public final class ch/difty/kris/RisImportProblem$Severity : java/lang/Enum {
+	public static final field ERROR Lch/difty/kris/RisImportProblem$Severity;
+	public static final field WARNING Lch/difty/kris/RisImportProblem$Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lch/difty/kris/RisImportProblem$Severity;
+	public static fun values ()[Lch/difty/kris/RisImportProblem$Severity;
+}
+
+public final class ch/difty/kris/RisImportResult {
+	public fun <init> (Lch/difty/kris/domain/RisRecord;Ljava/util/List;II)V
+	public final fun component1 ()Lch/difty/kris/domain/RisRecord;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (Lch/difty/kris/domain/RisRecord;Ljava/util/List;II)Lch/difty/kris/RisImportResult;
+	public static synthetic fun copy$default (Lch/difty/kris/RisImportResult;Lch/difty/kris/domain/RisRecord;Ljava/util/List;IIILjava/lang/Object;)Lch/difty/kris/RisImportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirstLineNumber ()I
+	public final fun getLastLineNumber ()I
+	public final fun getProblems ()Ljava/util/List;
+	public final fun getRecord ()Lch/difty/kris/domain/RisRecord;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class ch/difty/kris/domain/RisRecord {
@@ -269,6 +334,7 @@ public final class ch/difty/kris/domain/RisRecord {
 	public final fun setUserDefinable5 (Ljava/lang/String;)V
 	public final fun setVolumeNumber (Ljava/lang/String;)V
 	public final fun setWebsiteLink (Ljava/lang/String;)V
+	public final fun tagValues ()Ljava/util/Map;
 	public fun toString ()Ljava/lang/String;
 }
 

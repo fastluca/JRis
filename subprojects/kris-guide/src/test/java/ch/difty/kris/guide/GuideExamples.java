@@ -7,6 +7,8 @@ import java.util.stream.Stream;
 
 import ch.difty.kris.KRis;
 import ch.difty.kris.KRisIO;
+import ch.difty.kris.RisImportProblem;
+import ch.difty.kris.RisImportResult;
 import ch.difty.kris.domain.RisRecord;
 import ch.difty.kris.domain.RisType;
 import io.reactivex.Observable;
@@ -207,6 +209,39 @@ public class GuideExamples {
             .processObservables(observable)
             .blockingSubscribe(risRecords::add);
         // end::processObservables[]
+    }
+
+    void processWithProblems() throws IOException {
+        // tag::processWithProblems[]
+        final List<RisImportResult> results = KRisIO.processWithProblems("import.ris");
+
+        for (final RisImportResult result : results) {
+            System.out.println(result.getRecord().getTitle()
+                + " (lines " + result.getFirstLineNumber() + "-" + result.getLastLineNumber() + ")");
+            for (final RisImportProblem problem : result.getProblems()) {
+                System.out.println("  " + problem.getSeverity() + " " + problem.getKind()
+                    + " in line " + problem.getLineNumber() + ": " + problem.getRawValue());
+            }
+        }
+        // end::processWithProblems[]
+    }
+
+    void processToStreamWithProblems() throws IOException {
+        // tag::processToStreamWithProblems[]
+        try (Stream<RisImportResult> results = KRisIO.processToStreamWithProblems("import.ris")) {
+            results
+                .filter(result -> !result.getProblems().isEmpty())
+                .forEach(result -> System.out.println(result.getProblems()));
+        }
+        // end::processToStreamWithProblems[]
+    }
+
+    void passRisLinesWithProblemsAsList() {
+        // tag::passRisLinesWithProblemsAsList[]
+        final List<String> lines = List.of(); // TODO
+        final List<RisImportResult> results = KRis.processListWithProblems(lines);
+        // end::passRisLinesWithProblemsAsList[]
+        System.out.println(results);
     }
 
     //endregion

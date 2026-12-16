@@ -2,11 +2,14 @@
 
 package ch.difty.kris.guide
 
+import ch.difty.kris.RisImportResult
 import ch.difty.kris.accept
 import ch.difty.kris.domain.RisRecord
 import ch.difty.kris.domain.RisType
 import ch.difty.kris.process
+import ch.difty.kris.processWithProblems
 import ch.difty.kris.risTagNames
+import ch.difty.kris.toRisImportResults
 import ch.difty.kris.toRisLines
 import ch.difty.kris.toRisRecords
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -199,5 +202,27 @@ fun passRisLinesAsFlow() {
         val records: List<RisRecord> = recordFlow.toList()
     }
     // end::passRisLinesAsFlow[]
+}
+
+fun processWithProblems() {
+    // tag::processWithProblems[]
+    val results = File("import.ris").processWithProblems()
+
+    results.forEach { (record, problems, firstLineNumber, lastLineNumber) ->
+        println("${record.title} (lines $firstLineNumber-$lastLineNumber)")
+        problems.forEach { problem ->
+            println("  ${problem.severity} ${problem.kind} in line ${problem.lineNumber}: ${problem.rawValue}")
+        }
+    }
+    // end::processWithProblems[]
+}
+
+@Suppress("UNUSED_VARIABLE", "UNREACHABLE_CODE")
+fun passRisLinesWithProblemsAsList() {
+    // tag::passRisLinesWithProblemsAsList[]
+    val lines: List<String> = TODO()
+
+    val results: List<RisImportResult> = lines.toRisImportResults()
+    // end::passRisLinesWithProblemsAsList[]
 }
 //endregion

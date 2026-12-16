@@ -183,3 +183,52 @@ include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/gui
 ----
 include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=passRisLinesAsFlow]
 ----
+
+[[_kotlin_usage_import_problems]]
+=== Graceful import: reporting problems instead of throwing
+
+By default, the import throws a `KRisException` on the first error, e.g. an unknown tag or an unknown reference type
+in `TY`. The message names the problem, the line number and the raw value (abbreviated to 100 characters),
+the exception's `problem` provides the details as `RisImportProblem`.
+
+If you prefer to continue importing, use the `...WithProblems` variants
+(`processWithProblems`, `processToStreamWithProblems`, `toRisImportResults`).
+They return a `RisImportResult` per record, providing the `record`, the list of `problems` encountered and the range of lines of the record
+(`firstLineNumber`, `lastLineNumber`).
+Each `RisImportProblem` provides its `kind`, the derived `severity`, the `lineNumber`,
+the `tag`, the untyped `rawValue` and an English `message`.
+The kind is suitable e.g. as key for translated messages.
+
+[cols="2,1,4",options="header"]
+|===
+|Kind |Severity |Behavior
+|`UNKNOWN_TAG` |`ERROR` |The line is skipped.
+|`INVALID_VALUE` |`ERROR` |The field remains unset (e.g. an unknown reference type in `TY`).
+|`ORPHAN_LINE` |`ERROR` |The line is skipped (a non-tag line before the first tag of a record, e.g. a header).
+|`TRUNCATED` |`WARNING` |The value is truncated to the maximum length of the tag, the problem holds the full raw value.
+|`UNTERMINATED_RECORD` |`WARNING` |The record lacks `ER` (before the next `TY` or the end of the input). It is delivered anyway.
+|===
+
+Errors make the default import throw, warnings don't.
+
+* The `processToStreamWithProblems` variants are lazy: lines are read only as far as needed for the next result.
+  Closing the stream closes the underlying reader, so use the stream within `use { }`.
+* A line starting with a two character tag followed by `  -` (e.g. `TI  - `) is a tag line.
+  Any other non-blank line continues the value of the preceding tag and is appended with a new line.
+  For list tags (e.g. `AU`, `KW`) it is appended to the last element, e.g. `"Smith,\nJ."`.
+  Values containing new lines are thus exported and re-imported unchanged (empty lines within a value are not preserved).
+* A record ends with `ER  -`. If `ER` is missing, the next `TY` line or the end of the input ends the record
+  (reported as `UNTERMINATED_RECORD`). Blank lines between records and a UTF-8 byte order mark at the start are ignored.
+* `RisRecord.tagValues()` returns the values of all tags that are set, in the order of `RisTag`, as read-only map.
+
+.Reading RIS records from File, reporting problems [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=processWithProblems]
+----
+
+.Processing RIS records as list of strings, reporting problems [kotlin]
+[subs=attributes+,source,kotlin]
+----
+include::../../../../../subprojects/kris-guide/src/test/kotlin/ch/difty/kris/guide/GuideExamples.kt[tags=passRisLinesWithProblemsAsList]
+----
