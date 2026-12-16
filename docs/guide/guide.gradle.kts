@@ -77,7 +77,7 @@ afterEvaluate {
         }
         commitMessage.set("Publish guide for ${project.version}")
 
-        username = "ursjoss"
+        username = "x-access-token"
         password = gitPassword
     }
 }

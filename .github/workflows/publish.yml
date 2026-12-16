@@ -53,7 +53,7 @@ jobs:
       - name: Publish github pages
         run: ./gradlew :guide:gitPublishPush --no-daemon --warning-mode=all
         env:
-          GRGIT_USER: ${{ secrets.GRGIT_USER }}
+          GRGIT_USER: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish to maven central
         run: ./gradlew :kris-core:publishToMavenCentral :kris-io:publishToMavenCentral -x apiCheck --no-daemon --warning-mode=all
