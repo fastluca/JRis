@@ -44,7 +44,28 @@ The format is based on https://keepachangelog.com/en/1.0.0/[Keep a Changelog].
 [[unreleased]]
 == [unreleased]
 
-{url-cl}0.5.26++...++main[Full Changelog]
+{url-cl}0.6.0++...++main[Full Changelog]
+
+.Added
+
+////
+.Changed
+
+.Deprecated
+
+.Removed
+
+.Fixed
+
+.Security
+
+////
+
+
+[[v0.6.0]]
+== [0.6.0] -- 2026-12-18
+
+{url-cl}0.5.26++...++0.6.0[Full Changelog]
 
 .Added
 - {url-issues}134[#134] Graceful import: `...WithProblems` variants (`KRis.processWithProblems`,
@@ -90,13 +111,6 @@ The format is based on https://keepachangelog.com/en/1.0.0/[Keep a Changelog].
   in favor of `processToLazyStream(…)`. To be removed in 0.7.0.
 - {url-issues}613[#613] `Sequence<String>.toRisRecords(scope)` and `Sequence<RisRecord>.toRisLines(scope)`
   in favor of the variants without scope. To be removed in 0.7.0.
-
-////
-.Removed
-
-.Security
-
-////
 
 
 [[v0.5.26]]
